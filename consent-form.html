@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>고객 안내 확인서</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    padding: 30px 16px;
+    color: #1a1a2e;
+  }
+
+  .page-title {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .page-title h1 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #555;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ── 폼 카드 ── */
+  .form-card {
+    background: #fff;
+    max-width: 720px;
+    margin: 0 auto;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    overflow: hidden;
+  }
+
+  .card-header {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 28px 36px 22px;
+  }
+  .card-header h2 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .editable-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    outline: none;
+    font-family: inherit;
+    width: 100%;
+    padding: 2px 0;
+    transition: border-color .2s;
+    margin-bottom: 4px;
+  }
+  .editable-title:focus { border-bottom-color: rgba(255,255,255,0.5); }
+  .editable-subtitle {
+    font-size: 12px;
+    color: #aab0c6;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    outline: none;
+    font-family: inherit;
+    width: 100%;
+    padding: 1px 0;
+    transition: border-color .2s;
+  }
+  .editable-subtitle:focus { border-bottom-color: rgba(255,255,255,0.3); }
+  .edit-hint {
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+    margin-top: 6px;
+  }
+  .card-header p {
+    font-size: 12px;
+    color: #aab0c6;
+    letter-spacing: 0.5px;
+  }
+
+  .card-body { padding: 32px 36px; }
+
+  /* ── 상단 입력 ── */
+  .info-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+  .info-row .field { flex: 1; }
+  .info-row label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .info-row input {
+    width: 100%;
+    border: none;
+    border-bottom: 2px solid #ddd;
+    padding: 8px 2px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #1a1a2e;
+    background: transparent;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .info-row input:focus { border-color: #1a1a2e; }
+
+  /* ── 안내사항 ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .notice-list { list-style: none; margin-bottom: 10px; }
+  .notice-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .notice-item:last-child { border-bottom: none; }
+
+  .item-num {
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #1a1a2e;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .item-fields {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .item-label {
+    flex: 0 0 130px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a1a2e;
+    border: none;
+    border-bottom: 1.5px solid #ddd;
+    background: transparent;
+    outline: none;
+    font-family: inherit;
+    padding: 4px 2px;
+    transition: border-color .2s;
+  }
+  .item-label:focus { border-color: #1a1a2e; }
+  .item-label::placeholder { color: #bbb; font-weight: 400; }
+
+  .item-text {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #444;
+    border: none;
+    border-bottom: 1.5px solid #ddd;
+    background: transparent;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+    width: 100%;
+    min-height: 28px;
+    padding: 4px 2px;
+    transition: border-color .2s;
+  }
+  .item-text:focus { border-color: #1a1a2e; }
+  .item-text::placeholder { color: #bbb; }
+
+  .item-del {
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color .15s, background .15s;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .item-del:hover { color: #e74c3c; background: #ffeaea; }
+
+  .notice-col-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 0 6px;
+    border-bottom: 2px solid #1a1a2e;
+    margin-bottom: 4px;
+  }
+  .notice-col-num { min-width: 24px; }
+  .notice-col-del { min-width: 28px; }
+  .notice-col-labels {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+  }
+  .col-label-item {
+    flex: 0 0 130px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .col-label-content {
+    flex: 1;
+    font-size: 11px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .add-item-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: 1.5px dashed #ccc;
+    color: #888;
+    font-size: 13px;
+    font-family: inherit;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+    transition: border-color .2s, color .2s;
+  }
+  .add-item-btn:hover { border-color: #1a1a2e; color: #1a1a2e; }
+
+  .divider { border: none; border-top: 1.5px solid #eee; margin: 28px 0; }
+
+  /* ── 서명 영역 ── */
+  .sign-row {
+    display: flex;
+    gap: 24px;
+    align-items: flex-end;
+    margin-bottom: 20px;
+  }
+  .sign-row .field { }
+  .date-field { flex: 0 0 180px; }
+  .name-field { flex: 0 0 160px; }
+  .sign-field { flex: 1; }
+
+  .sign-row label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .sign-row input {
+    width: 100%;
+    border: none;
+    border-bottom: 2px solid #ddd;
+    padding: 8px 2px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #1a1a2e;
+    background: transparent;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .sign-row input:focus { border-color: #1a1a2e; }
+
+  /* ── 캔버스 패드 ── */
+  .canvas-wrapper {
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    background: #fafafa;
+    cursor: crosshair;
+  }
+  .canvas-wrapper canvas { display: block; }
+  .canvas-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 12px;
+    color: #bbb;
+    pointer-events: none;
+    transition: opacity .3s;
+  }
+  .canvas-clear {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    background: none;
+    border: none;
+    font-size: 11px;
+    color: #aaa;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color .15s, background .15s;
+  }
+  .canvas-clear:hover { color: #e74c3c; background: #ffeaea; }
+
+  /* ── 버튼 그룹 ── */
+  .btn-group {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity .2s, transform .1s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-pdf { background: #1a1a2e; color: #fff; }
+  .btn-img { background: #f0f2f5; color: #1a1a2e; border: 1.5px solid #ddd; }
+  .btn:hover { opacity: .85; }
+
+
+  /* ── 확인 체크박스 ── */
+  .confirm-check {
+    background: #f8f9ff;
+    border: 1.5px solid #d0d5f0;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-top: 4px;
+  }
+  .check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-label input[type="checkbox"] { display: none; }
+  .check-box {
+    min-width: 22px;
+    height: 22px;
+    border: 2px solid #bbb;
+    border-radius: 5px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .2s, background .2s;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+  .check-box::after {
+    content: '';
+    width: 12px;
+    height: 7px;
+    border-left: 2.5px solid #fff;
+    border-bottom: 2.5px solid #fff;
+    transform: rotate(-45deg) translateY(-2px);
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  .check-label input[type="checkbox"]:checked ~ .check-box {
+    background: #1a1a2e;
+    border-color: #1a1a2e;
+  }
+  .check-label input[type="checkbox"]:checked ~ .check-box::after { opacity: 1; }
+  .check-text {
+    font-size: 14px;
+    color: #333;
+    line-height: 1.6;
+    font-weight: 500;
+  }
+
+  /* ── 인쇄/캡처용 숨김 처리 ── */
+  @media print {
+    body { background: #fff; padding: 0; }
+    .form-card { box-shadow: none; border-radius: 0; }
+    .btn-group, .add-item-btn, .item-del, .canvas-clear { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">
+  <h1>고객 안내 확인서</h1>
+</div>
+
+<div class="form-card" id="formCard">
+  <div class="card-header">
+    <input class="editable-title" type="text" value="필수 안내사항 확인" placeholder="제목을 입력하세요">
+    <div class="edit-hint">✏️ 클릭하여 제목 수정 가능</div>
+  </div>
+
+  <div class="card-body">
+
+    <!-- 학생 정보 -->
+    <div class="info-row">
+      <div class="field">
+        <label>학생명</label>
+        <input type="text" id="studentName" placeholder="이름을 입력하세요">
+      </div>
+      <div class="field">
+        <label>학생 아이디</label>
+        <input type="text" id="studentId" placeholder="아이디를 입력하세요">
+      </div>
+    </div>
+
+    <!-- 안내사항 -->
+    <div class="section-label">안내사항</div>
+    <div class="notice-col-header">
+      <span class="notice-col-num"></span>
+      <div class="notice-col-labels">
+        <span class="col-label-item">항목</span>
+        <span class="col-label-content">내용</span>
+      </div>
+      <span class="notice-col-del"></span>
+    </div>
+    <ul class="notice-list" id="noticeList">
+      <li class="notice-item">
+        <span class="item-num">1</span>
+        <div class="item-fields">
+          <input class="item-label" type="text" placeholder="항목명">
+          <textarea class="item-text" rows="1" placeholder="내용을 입력하세요" oninput="autoResize(this)"></textarea>
+        </div>
+        <button class="item-del" onclick="deleteItem(this)" title="삭제">×</button>
+      </li>
+      <li class="notice-item">
+        <span class="item-num">2</span>
+        <div class="item-fields">
+          <input class="item-label" type="text" placeholder="항목명">
+          <textarea class="item-text" rows="1" placeholder="내용을 입력하세요" oninput="autoResize(this)"></textarea>
+        </div>
+        <button class="item-del" onclick="deleteItem(this)" title="삭제">×</button>
+      </li>
+      <li class="notice-item">
+        <span class="item-num">3</span>
+        <div class="item-fields">
+          <input class="item-label" type="text" placeholder="항목명">
+          <textarea class="item-text" rows="1" placeholder="내용을 입력하세요" oninput="autoResize(this)"></textarea>
+        </div>
+        <button class="item-del" onclick="deleteItem(this)" title="삭제">×</button>
+      </li>
+    </ul>
+    <button class="add-item-btn" onclick="addItem()">＋ 항목 추가</button>
+
+    <hr class="divider">
+
+    <!-- 확인 체크박스 -->
+    <div class="confirm-check">
+      <label class="check-label">
+        <input type="checkbox" id="confirmCheck">
+        <span class="check-box"></span>
+        <span class="check-text">위 안내사항을 모두 확인하였으며, 내용을 충분히 안내받았음을 확인합니다.</span>
+      </label>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 서명 -->
+    <div class="section-label">서명</div>
+    <div class="sign-row">
+      <div class="field date-field">
+        <label>계약일자</label>
+        <input type="date" id="contractDate">
+      </div>
+      <div class="field name-field">
+        <label>고객 성명</label>
+        <input type="text" id="customerName" placeholder="성명">
+      </div>
+      <div class="field sign-field">
+        <label>서명</label>
+        <div class="canvas-wrapper">
+          <canvas id="sigCanvas" width="280" height="80"></canvas>
+          <span class="canvas-hint" id="canvasHint">이 곳에 서명해 주세요</span>
+          <button class="canvas-clear" onclick="clearCanvas()">지우기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 버튼 -->
+    <div class="btn-group no-print">
+      <button class="btn btn-pdf" onclick="savePDF()">📄 PDF 저장</button>
+      <button class="btn btn-img" onclick="saveImage()">🖼 이미지 저장</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── 오늘 날짜 기본값 ──
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('contractDate').value = today;
+
+// ── 항목 추가/삭제/번호 갱신 ──
+function addItem() {
+  const list = document.getElementById('noticeList');
+  const li = document.createElement('li');
+  li.className = 'notice-item';
+  li.innerHTML = `
+    <span class="item-num">${list.children.length + 1}</span>
+    <div class="item-fields">
+      <input class="item-label" type="text" placeholder="항목명">
+      <textarea class="item-text" rows="1" placeholder="내용을 입력하세요" oninput="autoResize(this)"></textarea>
+    </div>
+    <button class="item-del" onclick="deleteItem(this)" title="삭제">×</button>
+  `;
+  list.appendChild(li);
+  li.querySelector('.item-label').focus();
+  renumber();
+}
+
+function deleteItem(btn) {
+  const list = document.getElementById('noticeList');
+  if (list.children.length <= 1) return;
+  btn.closest('li').remove();
+  renumber();
+}
+
+function renumber() {
+  document.querySelectorAll('.item-num').forEach((el, i) => el.textContent = i + 1);
+}
+
+function autoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+}
+
+// ── 서명 캔버스 ──
+const canvas = document.getElementById('sigCanvas');
+const ctx = canvas.getContext('2d');
+ctx.strokeStyle = '#1a1a2e';
+ctx.lineWidth = 2;
+ctx.lineCap = 'round';
+ctx.lineJoin = 'round';
+let drawing = false, hasSig = false;
+
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const src = e.touches ? e.touches[0] : e;
+  return { x: src.clientX - r.left, y: src.clientY - r.top };
+}
+
+canvas.addEventListener('mousedown', e => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); hideHint(); });
+canvas.addEventListener('mousemove', e => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSig = true; });
+canvas.addEventListener('mouseup', () => drawing = false);
+canvas.addEventListener('mouseleave', () => drawing = false);
+
+canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); hideHint(); }, { passive: false });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSig = true; }, { passive: false });
+canvas.addEventListener('touchend', () => drawing = false);
+
+function hideHint() { document.getElementById('canvasHint').style.opacity = '0'; }
+function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); hasSig = false; document.getElementById('canvasHint').style.opacity = '1'; }
+
+// ── 저장 공통: 버튼 임시 숨김 ──
+function hideBtns() {
+  document.querySelectorAll('.btn-group, .add-item-btn, .item-del, .canvas-clear').forEach(el => el.style.visibility = 'hidden');
+}
+function showBtns() {
+  document.querySelectorAll('.btn-group, .add-item-btn, .item-del, .canvas-clear').forEach(el => el.style.visibility = '');
+}
+
+// ── PDF 저장 ──
+async function savePDF() {
+  hideBtns();
+  await new Promise(r => setTimeout(r, 100));
+  const canvas2 = await html2canvas(document.getElementById('formCard'), { scale: 2, useCORS: true, backgroundColor: '#fff' });
+  showBtns();
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+  const imgW = 210;
+  const imgH = canvas2.height * imgW / canvas2.width;
+  pdf.addImage(canvas2.toDataURL('image/png'), 'PNG', 0, 0, imgW, imgH);
+  const name = document.getElementById('studentName').value || '고객';
+  const date = document.getElementById('contractDate').value || today;
+  pdf.save(`${name}_안내확인서_${date}.pdf`);
+}
+
+// ── 이미지 저장 ──
+async function saveImage() {
+  hideBtns();
+  await new Promise(r => setTimeout(r, 100));
+  const canvas2 = await html2canvas(document.getElementById('formCard'), { scale: 2, useCORS: true, backgroundColor: '#fff' });
+  showBtns();
+  const link = document.createElement('a');
+  const name = document.getElementById('studentName').value || '고객';
+  const date = document.getElementById('contractDate').value || today;
+  link.download = `${name}_안내확인서_${date}.png`;
+  link.href = canvas2.toDataURL('image/png');
+  link.click();
+}
+</script>
+</body>
+</html>
